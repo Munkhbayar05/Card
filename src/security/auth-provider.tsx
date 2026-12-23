@@ -105,7 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await resetAttempts();
       return true;
     }
-    return new Promise<boolean>((resolve) => setPrompt({ reason, resolve }));
+    return new Promise<boolean>((resolve) =>
+      setPrompt((prev) => {
+        // Only one prompt at a time: a newer request cancels the older one.
+        prev?.resolve(false);
+        return { reason, resolve };
+      }),
+    );
   }, []);
 
   const value = useMemo(

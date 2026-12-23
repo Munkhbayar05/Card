@@ -1,10 +1,10 @@
 /** 1250000 -> "1,250,000₮" */
 export function formatMoney(amount: number, opts: { sign?: boolean } = {}): string {
-  const abs = Math.abs(Math.round(amount));
-  const body = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const rounded = Math.round(amount);
+  const body = Math.abs(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   let sign = '';
-  if (amount < 0) sign = '−';
-  else if (opts.sign && amount > 0) sign = '+';
+  if (rounded < 0) sign = '−';
+  else if (opts.sign && rounded > 0) sign = '+';
   return `${sign}${body}₮`;
 }
 

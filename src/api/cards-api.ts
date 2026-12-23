@@ -47,7 +47,9 @@ export const MAX_LIMITS = {
   online: 10_000_000,
 } as const;
 
-export const delay = (ms = LATENCY_MS) => new Promise((r) => setTimeout(r, ms));
+/** Simulated network latency; none under Jest so tests run instantly. */
+export const delay = (ms = LATENCY_MS) =>
+  new Promise((r) => setTimeout(r, process.env.NODE_ENV === 'test' ? 0 : ms));
 
 /** Strip server-only fields (PAN, CVV, PIN) before anything leaves the "server". */
 export function toPublic(record: (typeof db.cards)[number]): Card {
@@ -91,7 +93,12 @@ export const cardsApi = {
         throw new ApiError('LIMIT_TOO_HIGH', 'Лимит зөвшөөрөгдөх дээд хэмжээнээс их байна');
       }
     }
-    record.limits = { ...record.limits, ...patch };
+    const next = { ...record.limits, ...patch };
+    // The server re-checks what the UI already checked: a client can always be bypassed.
+    if (next.atmWithdrawal > next.dailySpend || next.online > next.dailySpend) {
+      throw new ApiError('INVALID_INPUT', 'ATM болон онлайн лимит өдрийн нийт лимитээс их байж болохгүй');
+    }
+    record.limits = next;
     return toPublic(record);
   },
 
