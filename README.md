@@ -1,56 +1,121 @@
-# Welcome to your Expo app 👋
+# MonBank — Картын систем (демо апп)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Банкны харилцагч өөрийн картуудаа удирдах мобайл аппын демо. React Native (Expo) дээр бичсэн, backend-ийн оронд mock API ашигладаг.
 
-## Get started
+> **MonBank** нь демод зориулсан зохиомол нэр. Апп дахь картын дугаарууд нь картын сүлжээнүүдийн нийтэд зарласан **тест дугаар** (жинхэнэ карт биш).
 
-1. Install dependencies
+## Боломжууд
 
-   ```bash
-   npm install
-   ```
+| Хэсэг | Юу хийдэг |
+| --- | --- |
+| Картууд | Картуудаа гүйлгэж харах, үлдэгдэл, сүүлийн гүйлгээ, түр хаах / нээх |
+| Картын мэдээлэл | Бүтэн дугаар + CVV-г 30 секунд харах (дахин баталгаажуулалттай), онлайн / contactless / гадаад гүйлгээ асаах-унтраах |
+| Лимит | Өдрийн нийт, ATM, онлайн лимит засах. Лимит **нэмэх** үед дахин баталгаажуулна |
+| Картын PIN | Одоогийн → шинэ → давталт. 3 удаа буруу оруулбал түгжигдэнэ |
+| Гүйлгээ | Өдрөөр бүлэглэсэн жагсаалт, карт ба ангиллаар шүүх |
+| Карт захиалах | Бүтээгдэхүүн → дизайн, нэр → хүргэлт (салбар / курьер) → баталгаажуулах. Виртуал карт шууд үүснэ |
+| Захиалгууд | Илгээсэн → Баталсан → Хэвлэж буй → Бэлэн → Идэвхтэй гэсэн явцыг шууд харуулна, цуцлах, идэвхжүүлэх |
+| Апп түгжээ | Аппын PIN / Face ID, background-д 60 секундээс удаан байвал дахин түгжинэ |
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Ажиллуулах
 
 ```bash
-npm run reset-project
+npm install
+npx @expo/agent-cli dev --ios      # эсвэл: npx expo start, тэгээд "i" дарна
+npx @expo/agent-cli typecheck
+npx @expo/agent-cli lint
+npm test                            # unit тест
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+- Анх нээхэд **аппын PIN** үүсгэнэ (1111, 1234 мэт энгийн кодыг зөвшөөрөхгүй).
+- Expo Go дээр Face ID ажиллахгүй, оронд нь аппын PIN асууна. Жинхэнэ Face ID-г development build дээр туршина.
 
-### Other setup steps
+### Тест өгөгдөл (mock)
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Карт | Дугаар | Картын PIN | Төлөв |
+| --- | --- | --- | --- |
+| Платинум (Visa, дебит) | 4111 1111 1111 1111 | 1234 | Идэвхтэй |
+| Кредит (Mastercard) | 5555 5555 5555 4444 | 4321 | Идэвхтэй |
+| Цалингийн карт (UnionPay) | 6200 0000 0000 0005 | 0000 | Түр хаасан |
 
-## Learn more
+Mock өгөгдөл санах ойд байдаг тул апп reload хийхэд анхны байдалдаа буцна. Аппын PIN нь Keychain-д хадгалагддаг тул reload хийсэн ч хэвээр үлдэнэ.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Архитектур
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```
+┌──────────────────────────── UI ─────────────────────────────┐
+│  src/app/        Expo Router маршрутууд (зөвхөн screen-ийг   │
+│                  render хийдэг нимгэн файлууд)               │
+│  src/screens/    Дэлгэц бүрийн бие                            │
+│  src/components/ Дахин ашиглагдах UI: BankCard, PinPad, ...   │
+└───────────────┬─────────────────────────────┬────────────────┘
+                │ useCards()                   │ useAuth()
+┌───────────────▼──────────────┐  ┌───────────▼────────────────┐
+│ src/hooks/use-cards.tsx      │  │ src/security/              │
+│ Картын төлөв (Context),      │  │ auth-provider  түгжээ,     │
+│ optimistic update + rollback │  │                step-up     │
+└───────────────┬──────────────┘  │ app-pin        hash, тоолуур│
+                │                 │ biometrics     Face ID     │
+┌───────────────▼──────────────┐  └────────────────────────────┘
+│ src/api/  cards-api, orders-api   ← жинхэнэ REST-ээр солигдох │
+│           mock-db (санах ой)        цорын ганц давхарга        │
+└──────────────────────────────────────────────────────────────┘
+        src/utils/  Luhn, brand, формат, PIN дүрэм (цэвэр функц)
+        src/types/  Домэйн төрлүүд
+```
 
-## Join the community
+**Гол шийдлүүд**
 
-Join our community of developers creating universal apps.
+1. **API давхарга тусдаа.** Дэлгэцүүд зөвхөн `cardsApi` / `ordersApi`-г дууддаг. Mock-ийг банкны жинхэнэ API-аар солиход эдгээр файл л өөрчлөгдөнө. Mock нь жинхэнэ серверийг дуурайдаг: сүлжээний саатал (latency), хуулбар буцаах, `ApiError` төрлийн алдаа кодтой (`WRONG_PIN`, `PIN_LOCKED`, `LIMIT_TOO_HIGH`, ...). UI эдгээр кодыг хэрэглэгчид ойлгомжтой мессеж болгодог.
+2. **Сервер талын шалгалтыг UI давхардуулна, орлохгүй.** Лимитийн дээд хэмжээ, картан дээрх нэр, утасны дугаар, PIN-ийн дүрмийг UI урьдчилан шалгадаг. Гэхдээ эцсийн шийдвэрийг API өөрөө гаргана.
+3. **Төлөвийг серверээс тооцно.** Захиалгын төлөвийг хадгалахгүй, цаг хугацааны тэмдгээс (timestamp) тооцоолно (`present()`). Захиалгын дэлгэц 3 секунд тутам poll хийнэ. Жинхэнэ системд push эсвэл WebSocket-оор солигдоно.
+4. **Optimistic UI.** Картыг түр хаах товч шууд хариу үзүүлнэ. Сервер татгалзвал өмнөх төлөв рүү буцаана.
+5. **Түгжээ нь апп-ыг unmount хийдэггүй.** Нэг native `Modal` бүх зүйлийн дээр гарна, тиймээс түгжээ тайлахад навигацийн төлөв алдагдахгүй. iOS хоёр дахь modal-ыг эхнийх нь хаагдаж дуусаагүй байхад харуулдаггүй тул нэг л Modal ашиглаж, доторх агуулгыг нь сольдог.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Аюулгүй байдал
+
+| Эрсдэл | Апп дахь шийдэл | Production-д нэмэх |
+| --- | --- | --- |
+| Картын дугаар (PAN), CVV задрах | Жагсаалт, дэлгэрэнгүй хариунд зөвхөн сүүлийн 4 орон ирнэ. Бүтэн дугаар зөвхөн `revealSensitive`-ээс 30 секундын хүчинтэй хугацаатай ирнэ, хадгалагдахгүй | PCI DSS: PAN-ыг processor-ийн токенжуулалт / iframe-ээр харуулах |
+| Утсыг өөр хүн авах | Аппын PIN + Face ID. 60 секундээс удаан background-д байвал түгжинэ, гараар түгжих товчтой | Сервер талын session хугацаа, төхөөрөмж бүртгэл |
+| Аппын PIN таах | 5 удаа буруу → 30 секунд түгжинэ, дараагийн удаа бүр 2 дахин уртасна. Тоолуур нь SecureStore-д хадгалагдах тул апп хааж нээгээд тэглэж болохгүй | PIN-ийг серверийн төхөөрөмжийн түлхүүртэй холбох (offline brute-force-оос хамгаална) |
+| PIN хадгалалт | SHA-256(salt:pin) hash, санамсаргүй salt. Keychain-д `WHEN_UNLOCKED_THIS_DEVICE_ONLY` горимоор хадгалдаг тул backup-аар өөр төхөөрөмж рүү шилжихгүй. Харьцуулалт тогтмол хугацаатай (constant-time) | PBKDF2 / Argon2, эсвэл Secure Enclave-ийн түлхүүр |
+| Эмзэг үйлдэл | Дугаар харах, лимит **нэмэх**, PIN солих үед `confirmIdentity()` дахин баталгаажуулалт хийнэ. Face ID-д төхөөрөмжийн passcode-оор орох боломжийг хаасан (`disableDeviceFallback`), утасны код мэддэг хүн нэвтэрч чадахгүй | Сервер step-up токен шаардах: одоо баталгаажуулалт зөвхөн клиент талд байна |
+| Screenshot, дэлгэц бичлэг | Дугаар харагдаж байх үед `usePreventScreenCapture`. Аппаас гарахад дугаар шууд нуугдана. iOS app switcher дээр аппын зургийг бүдгэрүүлнэ | Android дээр бүх дэлгэцэд FLAG_SECURE |
+| Картын PIN таах | Серверт 3 удаа буруу → `PIN_LOCKED`, салбарт хандаж сэргээнэ. Энгийн PIN-ийг серверт ч татгалзана | PIN-ийг HSM-д шифрлэх (PIN block), клиент PIN-ийг шифрлэж илгээх |
+| Буруу оруулсан дугаар | Luhn checksum, BIN-ээр брэнд таних | — |
+
+**Мэдсэн хязгаарлалт:** step-up баталгаажуулалт зөвхөн клиент талд хийгддэг. Жинхэнэ системд сервер нь богино хугацааны, төхөөрөмжийн түлхүүрээр гарын үсэг зурсан токен шаардах ёстой. Эс бөгөөс API-г шууд дуудаж алгасах боломжтой.
+
+## Хавтасны бүтэц
+
+```
+src/
+├── app/                 маршрутууд: (tabs)/, card/[id], card/pin/[id],
+│                        card/limits/[id], order/new (modal), orders
+├── screens/             cards, card-detail, card-limits, card-pin,
+│                        transactions, order-new, orders
+├── components/          bank-card, pin-pad, transaction-row, app-tabs
+├── security/            auth-provider, app-pin, biometrics
+├── hooks/use-cards.tsx  картын төлөв
+├── api/                 cards-api, orders-api, mock-db
+├── utils/               card-number, format, pin  (+ *.test.ts)
+├── types/card.ts
+└── constants/theme.ts   өнгө, картын дизайн, radius
+```
+
+## Технологи
+
+Expo SDK 58 · React Native 0.88 · React 19 (React Compiler) · Expo Router (NativeTabs) · TypeScript strict · expo-local-authentication · expo-secure-store · expo-crypto · expo-screen-capture · Jest (jest-expo)
+
+## Цаашдын ажил
+
+- [ ] Жинхэнэ Face ID-тай development build (EAS эсвэл локал Xcode)
+- [ ] Сервер талын step-up токен
+- [ ] React Query: кэш, offline, retry
+- [ ] Push мэдэгдэл (гүйлгээ, захиалгын явц)
+- [ ] Apple Pay / Google Pay-д карт нэмэх (provisioning)
+- [ ] Олон хэл (mn / en), accessibility шалгалт
+- [ ] E2E тест (Maestro)
+
+Ярилцлагад бэлдэх тэмдэглэл: [docs/INTERVIEW.md](docs/INTERVIEW.md)
