@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "card-app",
+    "name": "Card App",
     "slug": "card-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -31,6 +31,13 @@
           "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Картын мэдээллийг хамгаалахын тулд $(PRODUCT_NAME) Face ID ашиглана."
         }
       ]
     ],

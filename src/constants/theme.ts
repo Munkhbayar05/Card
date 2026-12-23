@@ -9,20 +9,42 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#0B1220',
+    background: '#F5F6F8',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#E6E8EC',
+    textSecondary: '#5E6573',
+    border: '#E3E5EA',
+    primary: '#0A5BD8',
+    success: '#13854E',
+    danger: '#C9302C',
+    warning: '#B26A00',
+    frozen: '#2F8BD0',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F2F4F7',
+    background: '#0A0C10',
+    backgroundElement: '#171A20',
+    backgroundSelected: '#262A32',
+    textSecondary: '#9AA1AD',
+    border: '#272B33',
+    primary: '#4C8DF6',
+    success: '#3CC27F',
+    danger: '#F0625D',
+    warning: '#F2A93B',
+    frozen: '#6BB8F0',
   },
 } as const;
+
+/** Card face palettes. Kept apart from UI colors: a card looks the same in light and dark mode. */
+export const CardDesigns = {
+  midnight: { base: '#121A2E', accent: '#2A3B66', text: '#FFFFFF' },
+  ocean: { base: '#0B4F7C', accent: '#1886B8', text: '#FFFFFF' },
+  gold: { base: '#6E5320', accent: '#B8913F', text: '#FFFDF6' },
+  graphite: { base: '#2B2D31', accent: '#55595F', text: '#FFFFFF' },
+} as const;
+
+export const Radius = { sm: 8, md: 12, lg: 16, xl: 20 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
